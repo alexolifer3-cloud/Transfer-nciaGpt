@@ -1,0 +1,49 @@
+
+name: Build 3D Monitor Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '3D-Monitor-Android-source.zip'
+      - '.github/workflows/android-build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar projeto
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          unzip -o 3D-Monitor-Android-source.zip -d extracted
+          cp -a extracted/3D-Monitor-Android/. .
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verificar projeto
+        run: |
+          chmod +x scripts/smoke-check.sh
+          bash scripts/smoke-check.sh
+
+      - name: Testar e compilar APK
+        run: |
+          gradle testDebugUnitTest
+          gradle assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3D-Monitor-Android-APK
+          path: app/build/outputs/apk/debug/*.apk
